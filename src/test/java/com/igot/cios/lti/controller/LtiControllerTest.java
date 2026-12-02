@@ -4,7 +4,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.igot.cios.dto.SBApiResponse;
 import com.igot.cios.lti.service.LtiService;
 import com.igot.cios.util.Constants;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +25,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.HashMap;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -38,6 +47,31 @@ class LtiControllerTest {
 
     @MockBean
     private LtiService ltiService;
+
+    private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
+    private final Logger controllerLogger = (Logger) LoggerFactory.getLogger(LtiController.class);
+
+    @BeforeEach
+    void captureLogs() {
+        logs.start();
+        controllerLogger.addAppender(logs);
+    }
+
+    @AfterEach
+    void releaseLogs() {
+        controllerLogger.detachAppender(logs);
+        logs.stop();
+    }
+
+    private void whenTheServiceAccepts() {
+        SBApiResponse response = SBApiResponse.createDefaultResponse(Constants.API_LTI_SCORES);
+        response.put(Constants.RESPONSE_KEY, Constants.SCORE_RECEIVED);
+        Mockito.when(ltiService.submitProgress(any(), any())).thenReturn(response);
+    }
+
+    private String loggedMessages() {
+        return logs.list.stream().map(ILoggingEvent::getFormattedMessage).reduce("", (all, next) -> all + next + "\n");
+    }
 
     @Test
     void testOidcConnection_delegatesToServiceAndReturnsOk() throws Exception {
@@ -211,5 +245,93 @@ class LtiControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.params.errmsg").value(Constants.SCORE_RECEIVE_FAILED));
+    }
+
+    @Test
+    void submitScore_logsTheCourseAndTheBodyOnce() throws Exception {
+        whenTheServiceAccepts();
+
+        mockMvc.perform(post("/ciosIntegration/lti/ags/lineitems/lineitem/scores").param("contentId", "ext_123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":\"learner-1\",\"activityProgress\":\"Completed\"}")).andExpect(status().isOk());
+
+        assertEquals(1, logs.list.size());
+        assertEquals(Level.INFO, logs.list.get(0).getLevel());
+        assertEquals("LtiController::submitScore: score report received for course ext_123, body: "
+                + "{\"userId\":\"learner-1\",\"activityProgress\":\"Completed\"}", logs.list.get(0).getFormattedMessage());
+    }
+
+    @Test
+    void submitScore_logsAMissingBodyAsNull() throws Exception {
+        whenTheServiceAccepts();
+
+        mockMvc.perform(post("/ciosIntegration/lti/ags/lineitems/lineitem/scores").param("contentId", "ext_123")
+                .contentType(MediaType.APPLICATION_JSON)).andExpect(status().isOk());
+
+        assertEquals("LtiController::submitScore: score report received for course ext_123, body: null",
+                logs.list.get(0).getFormattedMessage());
+    }
+
+    @Test
+    void submitScore_writesLineBreaksInsideTheBodyAsEscapesSoTheyCannotForgeLogLines() throws Exception {
+        whenTheServiceAccepts();
+
+        mockMvc.perform(post("/ciosIntegration/lti/ags/lineitems/lineitem/scores").param("contentId", "ext_123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"comment\":\"first line\\nFORGED ENTRY\\r\\nthird\"}")).andExpect(status().isOk());
+
+        String message = logs.list.get(0).getFormattedMessage();
+        assertTrue(message.contains("first line\\nFORGED ENTRY\\r\\nthird"));
+        assertFalse(message.contains("\n") || message.contains("\r"));
+    }
+
+    @Test
+    void submitScore_cutsAVeryLargeBodyInTheLog() throws Exception {
+        whenTheServiceAccepts();
+
+        mockMvc.perform(post("/ciosIntegration/lti/ags/lineitems/lineitem/scores").param("contentId", "ext_123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"comment\":\"" + "x".repeat(10_000) + "\"}")).andExpect(status().isOk());
+
+        String message = logs.list.get(0).getFormattedMessage();
+        assertTrue(message.endsWith("..."));
+        assertTrue(message.length() < 2200);
+    }
+
+    @Test
+    void submitScore_replacesLineBreaksInTheContentIdBeforeLoggingIt() throws Exception {
+        whenTheServiceAccepts();
+
+        mockMvc.perform(post("/ciosIntegration/lti/ags/lineitems/lineitem/scores")
+                .param("contentId", "ext_1\nFORGED ENTRY\r\tmore")
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
+
+        String message = logs.list.get(0).getFormattedMessage();
+        assertEquals("LtiController::submitScore: score report received for course ext_1_FORGED ENTRY__more, body: {}", message);
+        assertFalse(message.contains("\n") || message.contains("\r"));
+    }
+
+    @Test
+    void submitScore_limitsTheLengthOfTheLoggedContentId() throws Exception {
+        whenTheServiceAccepts();
+
+        mockMvc.perform(post("/ciosIntegration/lti/ags/lineitems/lineitem/scores")
+                .param("contentId", "c".repeat(5000))
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
+
+        String message = logs.list.get(0).getFormattedMessage();
+        assertTrue(message.contains("course " + "c".repeat(97) + "..., body: {}"));
+        assertTrue(message.length() < 250);
+    }
+
+    @Test
+    void submitScore_logsAMissingContentIdWithoutFailing() throws Exception {
+        whenTheServiceAccepts();
+
+        mockMvc.perform(post("/ciosIntegration/lti/ags/lineitems/lineitem/scores")
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
+
+        assertEquals("LtiController::submitScore: score report received for course null, body: {}",
+                logs.list.get(0).getFormattedMessage());
     }
 }

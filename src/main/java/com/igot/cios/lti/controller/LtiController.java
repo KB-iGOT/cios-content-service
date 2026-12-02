@@ -5,6 +5,7 @@ import com.igot.cios.dto.SBApiResponse;
 import com.igot.cios.lti.service.LtiService;
 import com.igot.cios.util.Constants;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -16,8 +17,10 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 public class LtiController {
 
-    private final LtiService ltiService;
+    private static final int MAX_LOGGED_LENGTH = 100;
+    private static final int MAX_LOGGED_BODY_LENGTH = 2000;
 
+    private final LtiService ltiService;
     @Autowired
     public LtiController(LtiService ltiService) {
         this.ltiService = ltiService;
@@ -67,9 +70,26 @@ public class LtiController {
     public ResponseEntity<SBApiResponse> submitScore(
             @RequestParam(value = Constants.CONTENTID, required = false) String contentId,
             @RequestBody(required = false) JsonNode body) {
+        log.info("LtiController::submitScore: score report received for course {}, body: {}", forLog(contentId), bodyForLog(body));
         SBApiResponse response = ltiService.submitProgress(contentId, body);
         return ResponseEntity.status(response.getResponseCode())
                 .cacheControl(CacheControl.noStore())
                 .body(response);
+    }
+
+    /**
+     * The value comes from the request, so line breaks are replaced and the length is limited before it is logged,
+     * which keeps a caller from forging log lines or flooding the log.
+     */
+    private static String forLog(String value) {
+        return StringUtils.abbreviate(StringUtils.replaceChars(value, "\r\n\t", "___"), MAX_LOGGED_LENGTH);
+    }
+
+    /**
+     * The body as compact JSON, which writes a line break inside a value as an escape and so cannot forge a log line,
+     * cut to a length that keeps a very large body from flooding the log.
+     */
+    private static String bodyForLog(JsonNode body) {
+        return StringUtils.abbreviate(String.valueOf(body), MAX_LOGGED_BODY_LENGTH);
     }
 }
