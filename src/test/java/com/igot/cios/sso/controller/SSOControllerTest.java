@@ -68,6 +68,23 @@ class SSOControllerTest {
     }
 
     @Test
+    void upsertLtiClient_success() throws Exception {
+        ObjectNode payload = objectMapper.createObjectNode();
+        payload.put("clientId", "lti-coursera");
+
+        SBApiResponse response = SBApiResponse.createDefaultResponse("upsert");
+        response.setResponseCode(HttpStatus.OK);
+
+        Mockito.when(ssoService.upsertLtiClient(any(), eq("p1")))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/sso/lti/upsert/{partnerCode}", "p1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void readSsoConfiguration_success() throws Exception {
         SBApiResponse response = SBApiResponse.createDefaultResponse("read");
         response.setResponseCode(HttpStatus.OK);

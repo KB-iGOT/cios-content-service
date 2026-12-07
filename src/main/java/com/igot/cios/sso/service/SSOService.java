@@ -9,4 +9,5 @@ public interface SSOService {
     SBApiResponse updateSsoConfiguration(JsonNode ssoDetails,String partnerId);
     SBApiResponse readSsoConfiguration(String id);
     SBApiResponse testSamlConfiguration(JsonNode request);
+    SBApiResponse upsertLtiClient(JsonNode ltiDetails, String partnerId);
 }

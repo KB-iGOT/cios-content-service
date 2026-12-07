@@ -108,6 +108,9 @@
         "requiredKarmaPoints": {
           "type": "number",
           "minimum": 0
+        },
+        "providerCustomClaim": {
+          "type": "string"
         }
       },
       "required": [

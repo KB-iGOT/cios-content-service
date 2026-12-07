@@ -394,6 +394,76 @@ public class Constants {
             + "A course is recorded as completed only when the activity progress is 'Completed' "
             + "and the grading progress is 'FullyGraded'.";
 
+    // SSOServiceImpl - LTI Keycloak client upsert
+    public static final String MISSING_MANDATORY_FIELDS = "Missing mandatory fields: ";
+    public static final String FOR_PARTNER = " for partner: ";
+    public static final String FAILED_TO_CREATE_LTI_CLIENT = "Failed to create LTI client in Keycloak";
+    public static final String DESCRIPTION = "description";
+    public static final String ADMIN_URL = "adminUrl";
+    public static final String BASE_URL = "baseUrl";
+    public static final String ROOT_PATH = "/";
+    public static final String SURROGATE_AUTH_REQUIRED = "surrogateAuthRequired";
+    public static final String ALWAYS_DISPLAY_IN_CONSOLE = "alwaysDisplayInConsole";
+    public static final String CLIENT_AUTHENTICATOR_TYPE = "clientAuthenticatorType";
+    public static final String CLIENT_AUTHENTICATOR_TYPE_CLIENT_JWT = "client-jwt";
+    public static final String WEB_ORIGINS = "webOrigins";
+    public static final String WILDCARD_ORIGIN = "/*";
+    public static final String NOT_BEFORE = "notBefore";
+    public static final String BEARER_ONLY = "bearerOnly";
+    public static final String STANDARD_FLOW_ENABLED = "standardFlowEnabled";
+    public static final String IMPLICIT_FLOW_ENABLED = "implicitFlowEnabled";
+    public static final String DIRECT_ACCESS_GRANTS_ENABLED = "directAccessGrantsEnabled";
+    public static final String SERVICE_ACCOUNTS_ENABLED = "serviceAccountsEnabled";
+    public static final String PUBLIC_CLIENT = "publicClient";
+    public static final String FRONTCHANNEL_LOGOUT = "frontchannelLogout";
+    public static final String PROTOCOL_OPENID_CONNECT = "openid-connect";
+    public static final String OIDC_CIBA_GRANT_ENABLED = "oidc.ciba.grant.enabled";
+    public static final String BACKCHANNEL_LOGOUT_SESSION_REQUIRED = "backchannel.logout.session.required";
+    public static final String ATTRIBUTE_JWKS_URL = "jwks.url";
+    public static final String TOKEN_ENDPOINT_AUTH_SIGNING_ALG = "token.endpoint.auth.signing.alg";
+    public static final String SIGNING_ALG_RS256 = "RS256";
+    public static final String OAUTH2_DEVICE_AUTHORIZATION_GRANT_ENABLED = "oauth2.device.authorization.grant.enabled";
+    public static final String DISPLAY_ON_CONSENT_SCREEN = "display.on.consent.screen";
+    public static final String USE_JWKS_URL = "use.jwks.url";
+    public static final String BACKCHANNEL_LOGOUT_REVOKE_OFFLINE_TOKENS = "backchannel.logout.revoke.offline.tokens";
+    public static final String FULL_SCOPE_ALLOWED = "fullScopeAllowed";
+    public static final String NODE_RE_REGISTRATION_TIMEOUT = "nodeReRegistrationTimeout";
+    public static final String SCOPE_WEB_ORIGINS = "web-origins";
+    public static final String SCOPE_LTI_AGS_LINEITEM_READONLY = "https://purl.imsglobal.org/spec/lti-ags/scope/lineitem.readonly";
+    public static final String SCOPE_LTI_AGS_RESULT_READONLY = "https://purl.imsglobal.org/spec/lti-ags/scope/result.readonly";
+    public static final String SCOPE_LTI_AGS_SCORE = "https://purl.imsglobal.org/spec/lti-ags/scope/score";
+    public static final String SCOPE_LTI_AGS_LINEITEM = "https://purl.imsglobal.org/spec/lti-ags/scope/lineitem";
+    public static final String SCOPE_ROLES = "roles";
+    public static final String SCOPE_PROFILE = "profile";
+    public static final String SCOPE_EMAIL = "email";
+    public static final String SCOPE_ADDRESS = "address";
+    public static final String SCOPE_PHONE = "phone";
+    public static final String SCOPE_OFFLINE_ACCESS = "offline_access";
+    public static final String SCOPE_MICROPROFILE_JWT = "microprofile-jwt";
+    public static final String MAPPER_NAME_CLIENT_IP_ADDRESS = "Client IP Address";
+    public static final String MAPPER_NAME_EMAIL = "email";
+    public static final String MAPPER_NAME_CLIENT_ID = "Client ID";
+    public static final String MAPPER_NAME_LTI_CLAIMS = "LTI 1.3 Claims";
+    public static final String MAPPER_NAME_CLIENT_HOST = "Client Host";
+    public static final String SESSION_NOTE_CLIENT_ADDRESS = "clientAddress";
+    public static final String SESSION_NOTE_CLIENT_ID = "client_id";
+    public static final String SESSION_NOTE_CLIENT_HOST = "clientHost";
+    public static final String USER_ATTRIBUTE_SAML_EMAIL = "samlEmail";
+    public static final String CLAIM_NAME_EMAIL = "email";
+    public static final String PROTOCOL_MAPPER_SESSION_NOTE = "oidc-usersessionmodel-note-mapper";
+    public static final String PROTOCOL_MAPPER_USER_ATTRIBUTE = "oidc-usermodel-attribute-mapper";
+    public static final String PROTOCOL_MAPPER_LTI_CLAIMS = "lti-claims-mapper";
+    public static final String CONFIG_USER_SESSION_NOTE = "user.session.note";
+    public static final String CONFIG_INTROSPECTION_TOKEN_CLAIM = "introspection.token.claim";
+    public static final String CONFIG_ID_TOKEN_CLAIM = "id.token.claim";
+    public static final String CONFIG_ACCESS_TOKEN_CLAIM = "access.token.claim";
+    public static final String CONFIG_CLAIM_NAME = "claim.name";
+    public static final String CONFIG_JSON_TYPE_LABEL = "jsonType.label";
+    public static final String CONFIG_USERINFO_TOKEN_CLAIM = "userinfo.token.claim";
+    public static final String CONFIG_USER_ATTRIBUTE = "user.attribute";
+    public static final String CONFIG_LIGHTWEIGHT_CLAIM = "lightweight.claim";
+    public static final String JSON_TYPE_STRING = "String";
+
     private Constants() {
     }
 }

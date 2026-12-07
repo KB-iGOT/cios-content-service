@@ -132,6 +132,108 @@ class SSOServiceImplTest {
         assertEquals(Constants.FAILED, response.getParams().getStatus());
     }
 
+    // ---------------- LTI UPSERT ----------------
+
+    @Test
+    void upsertLtiClient_insertsWhenNotExists() {
+        ObjectNode payload = baseLtiPayload();
+
+        when(ssoRepository.findById("p1")).thenReturn(Optional.empty());
+        when(dataTransformUtility.getAdminAccessToken()).thenReturn(token);
+        when(dataTransformUtility.createSsoConfiguration(any(), any()))
+                .thenReturn("kc-lti-client-id");
+        when(ssoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        SBApiResponse response = service.upsertLtiClient(payload, "p1");
+
+        assertEquals(HttpStatus.OK, response.getResponseCode());
+        verify(dataTransformUtility).createSsoConfiguration(any(), any());
+        verify(dataTransformUtility, never()).updateSsoConfiguration(any(), any(), any());
+        verify(ssoRepository).save(any());
+        assertEquals("kc-lti-client-id", payload.get(Constants.SSO_ID).asText());
+    }
+
+    @Test
+    void upsertLtiClient_updatesWhenExists() {
+        ObjectNode payload = baseLtiPayload();
+        SSOConfiguration existingConfig = new SSOConfiguration();
+        ObjectNode existingSsoData = objectMapper.createObjectNode();
+        existingSsoData.put(Constants.SSO_ID, ssoId);
+        existingConfig.setSsoData(existingSsoData);
+        existingConfig.setCreatedOn(new java.sql.Timestamp(System.currentTimeMillis()));
+
+        when(ssoRepository.findById(partnerId)).thenReturn(Optional.of(existingConfig));
+        when(dataTransformUtility.getAdminAccessToken()).thenReturn(token);
+        doNothing().when(dataTransformUtility).updateSsoConfiguration(eq(token), eq(ssoId), any());
+        when(ssoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        SBApiResponse response = service.upsertLtiClient(payload, partnerId);
+
+        assertEquals(HttpStatus.OK, response.getResponseCode());
+        verify(dataTransformUtility).updateSsoConfiguration(eq(token), eq(ssoId), any());
+        verify(dataTransformUtility, never()).createSsoConfiguration(any(), any());
+        verify(ssoRepository).save(any());
+    }
+
+    @Test
+    void upsertLtiClient_missingMandatoryFields_onInsert() {
+        when(ssoRepository.findById("p1")).thenReturn(Optional.empty());
+        ObjectNode payload = objectMapper.createObjectNode();
+        payload.put(Constants.CLIENT_ID, "lti-coursera");
+
+        SBApiResponse response = service.upsertLtiClient(payload, "p1");
+
+        assertEquals(Constants.FAILED, response.getParams().getStatus());
+        verify(dataTransformUtility, never()).createSsoConfiguration(any(), any());
+    }
+
+    @Test
+    void upsertLtiClient_missingMandatoryFields_onUpdate() {
+        SSOConfiguration existingConfig = new SSOConfiguration();
+        when(ssoRepository.findById("p1")).thenReturn(Optional.of(existingConfig));
+        ObjectNode payload = objectMapper.createObjectNode();
+        payload.put(Constants.CLIENT_ID, "lti-coursera");
+
+        SBApiResponse response = service.upsertLtiClient(payload, "p1");
+
+        assertEquals(Constants.FAILED, response.getParams().getStatus());
+        verify(dataTransformUtility, never()).updateSsoConfiguration(any(), any(), any());
+    }
+
+    @Test
+    void upsertLtiClient_keycloakCreateFails() {
+        when(ssoRepository.findById("p1")).thenReturn(Optional.empty());
+        when(dataTransformUtility.getAdminAccessToken()).thenReturn(token);
+        when(dataTransformUtility.createSsoConfiguration(any(), any())).thenReturn(null);
+
+        SBApiResponse response = service.upsertLtiClient(baseLtiPayload(), "p1");
+
+        assertEquals(Constants.FAILED, response.getParams().getStatus());
+        verify(ssoRepository, never()).save(any());
+    }
+
+    @Test
+    void upsertLtiClient_missingSsoIdOnExistingRecord() {
+        SSOConfiguration existingConfig = new SSOConfiguration();
+        existingConfig.setSsoData(objectMapper.createObjectNode());
+        when(ssoRepository.findById("p1")).thenReturn(Optional.of(existingConfig));
+
+        SBApiResponse response = service.upsertLtiClient(baseLtiPayload(), "p1");
+
+        assertEquals(Constants.FAILED, response.getParams().getStatus());
+        verify(dataTransformUtility, never()).updateSsoConfiguration(any(), any(), any());
+    }
+
+    private ObjectNode baseLtiPayload() {
+        ObjectNode node = objectMapper.createObjectNode();
+        node.put(Constants.CLIENT_ID, "lti-coursera");
+        node.put(Constants.TOOL_ISSUER, "https://portal.dev.karmayogibharat.net/auth/realms/sunbird");
+        node.put(Constants.DEEP_LINKING_URL, "https://www.coursera.org/api/rest/v1/tool-lti/deep-linking/launch");
+        node.put(Constants.REDIRECT_LAUNCH_URL, "https://www.coursera.org/api/rest/v1/tool-lti/launch");
+        node.put(Constants.TOOL_PUBLIC_JWKS_URL, "https://www.coursera.org/api/rest/v1/tool-lti/.well-known/jwks.json");
+        return node;
+    }
+
     // ---------------- READ ----------------
 
     @Test
