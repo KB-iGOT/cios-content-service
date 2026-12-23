@@ -97,5 +97,8 @@
   },
   "requiredKarmaPoints": {
     "type": "long"
+  },
+  "providerCustomClaim": {
+    "type": "keyword"
   }
 }

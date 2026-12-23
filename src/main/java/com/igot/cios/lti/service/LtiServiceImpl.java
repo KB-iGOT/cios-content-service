@@ -22,6 +22,7 @@ import org.springframework.web.util.UriUtils;
 
 import javax.net.ssl.SSLException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -460,7 +461,7 @@ public class LtiServiceImpl implements LtiService {
     /**
      * Receives the Tool's signed Deep Linking response. The partner code arrives both as a request
      * param and inside the signed {@code data} claim; the verifier requires the two to agree. Nothing
-     * is stored yet - the validated selected item is returned, mapped to iGOT content by the partner's own spec.
+     * is stored yet - the validated selected item is returned, mapped to iGOT content by the shared Jolt spec.
      */
     @Override
     public SBApiResponse handleDeepLinkingReturn(String jwt, String partnerCode) {
@@ -496,7 +497,7 @@ public class LtiServiceImpl implements LtiService {
                     ltiConfig.path(Constants.TOOL_PUBLIC_JWKS_URL).asText(""));
             log.info("LtiServiceImpl::handleDeepLinkingReturn: verified a Deep Linking response for partner {}", partnerCode);
             response.put(Constants.PARTNER_CODE, partnerCode);
-            response.put(Constants.CONTENT_DATA, mapItemWithPartnerSpec(contentItems.get(0), partner, partnerCode));
+            response.put(Constants.CONTENT_DATA, mapItemWithSpecFromFile(contentItems.get(0), partnerCode));
             return response;
         } catch (LtiReturnException e) {
             log.error("LtiServiceImpl::handleDeepLinkingReturn: rejected response for partner {}: {}", partnerCode, e.getMessage());
@@ -508,23 +509,28 @@ public class LtiServiceImpl implements LtiService {
     }
 
     /**
-     * Turns the verified item into iGOT content, using the Jolt spec the partner record already carries
-     * ({@code transformContentViaApi}), so the caller receives content in iGOT format and not the Tool's own shape.
-     * The verifier guarantees the response holds exactly one item, so a single mapped item is returned.
+     * Turns the verified item into iGOT content, using the shared Jolt spec at
+     * {@code resources/Transformation/LtiDeepLinkingContent.json}, so the caller receives content in iGOT
+     * format and not the Tool's own shape. The verifier guarantees the response holds exactly one item,
+     * so a single mapped item is returned.
      *
-     * @throws LtiReturnException with status 400 when the partner has no spec, the spec cannot be applied, or the item
-     *                            does not produce a {@code content} object
+     * @throws LtiReturnException with status 500 when the spec file cannot be read, or 400 when the spec
+     *                            cannot be applied or does not produce a {@code content} object
      */
-    private JsonNode mapItemWithPartnerSpec(JsonNode rawItem, JsonNode partner, String partnerCode) {
-        List<Object> chainrSpec = chainrSpecOf(partner.path(Constants.TRANSFORM_CONTENT_VIA_API), partnerCode);
+    private JsonNode mapItemWithSpecFromFile(JsonNode rawItem, String partnerCode) {
+        List<Object> chainrSpec = loadDeepLinkingChainrSpec(partnerCode);
         return mapItemWithSpec(rawItem, chainrSpec, partnerCode);
     }
 
-    private List<Object> chainrSpecOf(JsonNode spec, String partnerCode) {
-        if (!spec.isArray() || spec.isEmpty()) {
-            throw new LtiReturnException(HttpStatus.BAD_REQUEST, Constants.TRANSFORM_SPEC_MISSING + partnerCode);
+    private List<Object> loadDeepLinkingChainrSpec(String partnerCode) {
+        try (InputStream in = getClass().getResourceAsStream(Constants.LTI_DEEPLINKING_CONTENT_TRANSFORM_FILE)) {
+            if (in == null) {
+                throw new LtiReturnException(HttpStatus.INTERNAL_SERVER_ERROR, Constants.TRANSFORM_SPEC_MISSING + partnerCode);
+            }
+            return JsonUtils.jsonToList(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new LtiReturnException(HttpStatus.INTERNAL_SERVER_ERROR, Constants.TRANSFORM_SPEC_MISSING + partnerCode);
         }
-        return JsonUtils.jsonToList(spec.toString());
     }
 
     private JsonNode mapItemWithSpec(JsonNode rawItem, List<Object> chainrSpec, String partnerCode) {

@@ -372,6 +372,7 @@ public class Constants {
     public static final String TRANSFORM_SPEC_MISSING = "No transformContentViaApi spec is configured for partner: ";
     public static final String TRANSFORM_SPEC_FAILED = "Unable to apply the transformContentViaApi spec for partner: ";
     public static final String TRANSFORM_NO_CONTENT_OBJECT = "The transformContentViaApi spec did not produce a content object for partner: ";
+    public static final String LTI_DEEPLINKING_CONTENT_TRANSFORM_FILE = "/Transformation/LtiDeepLinkingContent.json";
 
     // LTI score API
     public static final String API_LTI_SCORES = "api.lti.scores";

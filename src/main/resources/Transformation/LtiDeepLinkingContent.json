@@ -1,0 +1,17 @@
+[
+  {
+    "spec": {
+      "text": "content.description",
+      "title": "content.name",
+      "url": "content.redirectUrl",
+      "custom": {
+        "*": "content.providerCustomClaim.&",
+        "course_id": [
+          "content.externalId",
+          "content.providerCustomClaim.course_id"
+        ]
+      }
+    },
+    "operation": "shift"
+  }
+]
