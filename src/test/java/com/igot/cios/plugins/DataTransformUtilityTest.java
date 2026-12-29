@@ -696,6 +696,101 @@ class DataTransformUtilityTest {
         assertEquals("free", result.get(0).path(Constants.CONTENT).path(Constants.COURSE_TYPE).asText());
     }
 
+    @Test
+    void parseProviderCustomClaimIfPresent_success() {
+        ObjectNode contentNode = objectMapper.createObjectNode();
+
+        String providerCustomClaim = """
+        {
+            "link_type": "COURSE",
+            "course_id": "joRZVwp9Eeun_RJEc0KNDw",
+            "organization_id": "38fNLqIAQ5C9FXQVtAwAOQ",
+            "program_id": "XKGCT3amR96hgk92pufecQ",
+            "coursera_source_context_id": null
+        }
+        """;
+
+        contentNode.put(Constants.PROVIDER_CUSTOM_CLAIM, providerCustomClaim);
+
+        ReflectionTestUtils.invokeMethod(
+                dataTransformUtility,
+                "parseProviderCustomClaimIfPresent",
+                contentNode
+        );
+
+        JsonNode result = contentNode.get(Constants.PROVIDER_CUSTOM_CLAIM);
+
+        assertNotNull(result);
+        assertTrue(result.isObject());
+        assertEquals("COURSE", result.path("link_type").asText());
+        assertEquals("joRZVwp9Eeun_RJEc0KNDw", result.path("course_id").asText());
+        assertEquals("38fNLqIAQ5C9FXQVtAwAOQ", result.path("organization_id").asText());
+        assertEquals("XKGCT3amR96hgk92pufecQ", result.path("program_id").asText());
+        assertTrue(result.path("coursera_source_context_id").isNull());
+    }
+
+    @Test
+    void parseProviderCustomClaimIfPresent_whenAlreadyObject() {
+        ObjectNode contentNode = objectMapper.createObjectNode();
+
+        ObjectNode providerCustomClaim = objectMapper.createObjectNode();
+        providerCustomClaim.put("link_type", "COURSE");
+        providerCustomClaim.put("course_id", "course-123");
+
+        contentNode.set(Constants.PROVIDER_CUSTOM_CLAIM, providerCustomClaim);
+
+        ReflectionTestUtils.invokeMethod(
+                dataTransformUtility,
+                "parseProviderCustomClaimIfPresent",
+                contentNode
+        );
+
+        JsonNode result = contentNode.get(Constants.PROVIDER_CUSTOM_CLAIM);
+
+        assertTrue(result.isObject());
+        assertEquals("COURSE", result.path("link_type").asText());
+        assertEquals("course-123", result.path("course_id").asText());
+    }
+
+    @Test
+    void parseProviderCustomClaimIfPresent_invalidJson() {
+        ObjectNode contentNode = objectMapper.createObjectNode();
+
+        String invalidJson = "{link_type: COURSE, course_id: course-123}";
+
+        contentNode.put(Constants.PROVIDER_CUSTOM_CLAIM, invalidJson);
+
+        ReflectionTestUtils.invokeMethod(
+                dataTransformUtility,
+                "parseProviderCustomClaimIfPresent",
+                contentNode
+        );
+
+        JsonNode result = contentNode.get(Constants.PROVIDER_CUSTOM_CLAIM);
+
+        assertNotNull(result);
+        assertTrue(result.isTextual());
+        assertEquals(invalidJson, result.asText());
+    }
+
+
+    @Test
+    void parseProviderCustomClaimIfPresent_whenFieldMissing() {
+        ObjectNode contentNode = objectMapper.createObjectNode();
+
+        contentNode.put("name", "Test Course");
+
+        assertDoesNotThrow(() ->
+                ReflectionTestUtils.invokeMethod(
+                        dataTransformUtility,
+                        "parseProviderCustomClaimIfPresent",
+                        contentNode
+                )
+        );
+
+        assertFalse(contentNode.has(Constants.PROVIDER_CUSTOM_CLAIM));
+    }
+
     private ObjectNode contentPayload(String courseType) {
         ObjectNode content = objectMapper.createObjectNode();
         if (courseType != null) {

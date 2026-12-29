@@ -566,6 +566,7 @@ public class DataTransformUtility {
                     logStatus.getSuccessLogs().add(linkedRow);
                     addSearchTags(transformedData);
                     parseCourseProviderIfPresent(contentNode);
+                    parseProviderCustomClaimIfPresent(contentNode);
                     String externalId = transformedData.path(Constants.CONTENT).path(Constants.EXTERNAL_ID).asText();
                     CornellContentEntity cornellContentEntity = saveOrUpdateCornellContent(externalId, transformedData, transformedData, currentTime, fileId, partnerId, partnerCode);
                     cornellContentEntityList.add(cornellContentEntity);
@@ -611,6 +612,24 @@ public class DataTransformUtility {
             log.debug("Parsed courseProvider from JSON string to array for content");
         } catch (Exception e) {
             log.warn("Failed to parse courseProvider as JSON: {}", e.getMessage());
+        }
+    }
+
+    private void parseProviderCustomClaimIfPresent(JsonNode contentNode) {
+        if (!contentNode.has(Constants.PROVIDER_CUSTOM_CLAIM)) {
+            return;
+        }
+        JsonNode providerCustomClaimNode = contentNode.get(Constants.PROVIDER_CUSTOM_CLAIM);
+        if (providerCustomClaimNode == null || !providerCustomClaimNode.isTextual()) {
+            return;
+        }
+        try {
+            String providerCustomClaimStr = providerCustomClaimNode.asText();
+            JsonNode parsedProviderCustomClaim = objectMapper.readTree(providerCustomClaimStr);
+            ((ObjectNode) contentNode).set(Constants.PROVIDER_CUSTOM_CLAIM, parsedProviderCustomClaim);
+            log.debug("Parsed providerCustomClaim from JSON string to object for content");
+        } catch (Exception e) {
+            log.warn("Failed to parse providerCustomClaim as JSON: {}", e.getMessage());
         }
     }
 
