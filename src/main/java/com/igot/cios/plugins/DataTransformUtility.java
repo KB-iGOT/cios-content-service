@@ -565,8 +565,8 @@ public class DataTransformUtility {
                     linkedRow.put(Constants.ERROR_KEY, "");
                     logStatus.getSuccessLogs().add(linkedRow);
                     addSearchTags(transformedData);
-                    parseCourseProviderIfPresent(contentNode);
-                    parseProviderCustomClaimIfPresent(contentNode);
+                    parseJsonFieldIfPresent(contentNode, Constants.COURSE_PROVIDER);
+                    parseJsonFieldIfPresent(contentNode, Constants.PROVIDER_CUSTOM_CLAIM);
                     String externalId = transformedData.path(Constants.CONTENT).path(Constants.EXTERNAL_ID).asText();
                     CornellContentEntity cornellContentEntity = saveOrUpdateCornellContent(externalId, transformedData, transformedData, currentTime, fileId, partnerId, partnerCode);
                     cornellContentEntityList.add(cornellContentEntity);
@@ -597,39 +597,20 @@ public class DataTransformUtility {
         }
     }
 
-    private void parseCourseProviderIfPresent(JsonNode contentNode) {
-        if (!contentNode.has(Constants.COURSE_PROVIDER)) {
+    private void parseJsonFieldIfPresent(JsonNode contentNode, String fieldName) {
+        if (!contentNode.has(fieldName)) {
             return;
         }
-        JsonNode courseProviderNode = contentNode.get(Constants.COURSE_PROVIDER);
-        if (courseProviderNode == null || !courseProviderNode.isTextual()) {
-            return;
-        }
-        try {
-            String courseProviderStr = courseProviderNode.asText();
-            JsonNode parsedCourseProvider = objectMapper.readTree(courseProviderStr);
-            ((ObjectNode) contentNode).set(Constants.COURSE_PROVIDER, parsedCourseProvider);
-            log.debug("Parsed courseProvider from JSON string to array for content");
-        } catch (Exception e) {
-            log.warn("Failed to parse courseProvider as JSON: {}", e.getMessage());
-        }
-    }
-
-    private void parseProviderCustomClaimIfPresent(JsonNode contentNode) {
-        if (!contentNode.has(Constants.PROVIDER_CUSTOM_CLAIM)) {
-            return;
-        }
-        JsonNode providerCustomClaimNode = contentNode.get(Constants.PROVIDER_CUSTOM_CLAIM);
-        if (providerCustomClaimNode == null || !providerCustomClaimNode.isTextual()) {
+        JsonNode fieldNode = contentNode.get(fieldName);
+        if (fieldNode == null || !fieldNode.isTextual()) {
             return;
         }
         try {
-            String providerCustomClaimStr = providerCustomClaimNode.asText();
-            JsonNode parsedProviderCustomClaim = objectMapper.readTree(providerCustomClaimStr);
-            ((ObjectNode) contentNode).set(Constants.PROVIDER_CUSTOM_CLAIM, parsedProviderCustomClaim);
-            log.debug("Parsed providerCustomClaim from JSON string to object for content");
+            JsonNode parsedField = objectMapper.readTree(fieldNode.asText());
+            ((ObjectNode) contentNode).set(fieldName, parsedField);
+            log.debug("Parsed {} from JSON string to object for content", fieldName);
         } catch (Exception e) {
-            log.warn("Failed to parse providerCustomClaim as JSON: {}", e.getMessage());
+            log.warn("Failed to parse {} as JSON: {}", fieldName, e.getMessage());
         }
     }
 

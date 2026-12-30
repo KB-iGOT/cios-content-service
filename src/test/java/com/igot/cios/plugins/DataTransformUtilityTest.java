@@ -714,8 +714,9 @@ class DataTransformUtilityTest {
 
         ReflectionTestUtils.invokeMethod(
                 dataTransformUtility,
-                "parseProviderCustomClaimIfPresent",
-                contentNode
+                "parseJsonFieldIfPresent",
+                contentNode,
+                Constants.PROVIDER_CUSTOM_CLAIM
         );
 
         JsonNode result = contentNode.get(Constants.PROVIDER_CUSTOM_CLAIM);
@@ -741,8 +742,9 @@ class DataTransformUtilityTest {
 
         ReflectionTestUtils.invokeMethod(
                 dataTransformUtility,
-                "parseProviderCustomClaimIfPresent",
-                contentNode
+                "parseJsonFieldIfPresent",
+                contentNode,
+                Constants.PROVIDER_CUSTOM_CLAIM
         );
 
         JsonNode result = contentNode.get(Constants.PROVIDER_CUSTOM_CLAIM);
@@ -762,8 +764,9 @@ class DataTransformUtilityTest {
 
         ReflectionTestUtils.invokeMethod(
                 dataTransformUtility,
-                "parseProviderCustomClaimIfPresent",
-                contentNode
+                "parseJsonFieldIfPresent",
+                contentNode,
+                Constants.PROVIDER_CUSTOM_CLAIM
         );
 
         JsonNode result = contentNode.get(Constants.PROVIDER_CUSTOM_CLAIM);
@@ -783,8 +786,9 @@ class DataTransformUtilityTest {
         assertDoesNotThrow(() ->
                 ReflectionTestUtils.invokeMethod(
                         dataTransformUtility,
-                        "parseProviderCustomClaimIfPresent",
-                        contentNode
+                        "parseJsonFieldIfPresent",
+                        contentNode,
+                        Constants.PROVIDER_CUSTOM_CLAIM
                 )
         );
 
