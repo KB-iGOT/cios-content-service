@@ -175,6 +175,7 @@ public class Constants {
     public static final String COURSE_TYPE_PAID = "paid";
     public static final String COURSE_TYPE_FREE = "free";
     public static final String COURSE_ENROL_LIMIT = "courseEnrolLimit";
+    public static final String PROVIDER_CUSTOM_CLAIM = "providerCustomClaim";
     public static final String REQUIRED_KARMA_POINTS = "requiredKarmaPoints";
     public static final String INCLUDE_AUTH_STATEMENT = "includeAuthnStatement";
     public static final String SIGN_DOCUMENTS = "signDocuments";
